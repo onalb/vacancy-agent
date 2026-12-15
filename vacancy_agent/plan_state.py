@@ -222,6 +222,7 @@ def harness() -> dict[str, Any]:
     last_tool = ""
     last_status = ""
     ran_ok: list[str] = []
+    ran_error: list[str] = []
     status_since_work = False
     for row in _read_events():
         name = row.get("name") or ""
@@ -229,8 +230,11 @@ def harness() -> dict[str, Any]:
             last_tool = name
             last_status = "error" if row.get("status") == "error" else "ok"
             status_since_work = False
-            if last_status == "ok" and name not in ran_ok:
-                ran_ok.append(name)
+            if last_status == "ok":
+                if name not in ran_ok:
+                    ran_ok.append(name)
+            elif name not in ran_error:
+                ran_error.append(name)
         elif name == "update_plan_status":
             status_since_work = True
     return {
@@ -238,5 +242,6 @@ def harness() -> dict[str, Any]:
         "last_work_tool": last_tool,
         "last_work_status": last_status if last_tool else "",
         "ran_ok": ran_ok,
+        "ran_error": ran_error,
         "status_since_work": status_since_work,
     }

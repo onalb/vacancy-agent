@@ -19,6 +19,7 @@ HIDDEN = frozenset(
         "last_work_tool",
         "last_work_status",
         "ran_ok",
+        "ran_error",
         "status_since_work",
         "confirm",
         "content_base64",
@@ -59,7 +60,13 @@ def stamp_arguments(spec: dict[str, Any], model_args: dict[str, Any], *, route: 
     if "checklist" in props:
         state = harness()
         clean["checklist"] = state.get("checklist") or []
-        for key in ("last_work_tool", "last_work_status", "ran_ok", "status_since_work"):
+        for key in (
+            "last_work_tool",
+            "last_work_status",
+            "ran_ok",
+            "ran_error",
+            "status_since_work",
+        ):
             if key in props:
                 clean[key] = state.get(key)
     return clean
