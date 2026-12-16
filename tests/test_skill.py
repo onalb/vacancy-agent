@@ -22,7 +22,7 @@ def test_skill_allows_a_checklist_without_a_fixed_work_order():
 
 
 def test_skill_named_building_loads_fit_not_parse():
-    assert "If the question names a property, call load_fit" in SKILL
+    assert "If the question names a property, the first action is create_plan, then load_fit" in SKILL
     assert "Do not call parse_rent_roll_file for a named-building question" in SKILL
     assert "NEVER ask an MCP / ask_vacancy caller to parse" in SKILL
     assert "listing which properties are trained" in SKILL
@@ -34,7 +34,7 @@ def test_skill_asks_which_floor_plan_when_many():
     assert "ASK which floor plan they want" in SKILL
     assert "NEVER call score_vacancy in a loop" in SKILL
     assert "NEVER present a bullet list of rates" in SKILL
-    assert "score that plan only" in SKILL
+    assert "score that plan in the same turn" in SKILL
     assert "only one plan_key and only one renovated variant, you may score that plan" in SKILL
     assert "On MCP this clarifying question is the whole answer" in SKILL
     assert "score_vacancy(building=" in SKILL
@@ -43,6 +43,16 @@ def test_skill_asks_which_floor_plan_when_many():
     assert "Never pick the first matching key" in SKILL
     assert "ambiguous_plan" in SKILL
     assert "does not include p(vacant)" in SKILL
+    assert "successfully loaded" in SKILL.lower()
+    assert "do not ask for confirmation" in SKILL.lower()
+
+
+def test_named_plan_must_score_not_confirm():
+    for blob in (SKILL, INSTRUCTIONS):
+        lowered = blob.lower()
+        assert "never stop after load_fit" in lowered or "score that plan in the same turn" in lowered
+        assert "successfully loaded" in lowered
+        assert "score_vacancy" in lowered
 
 
 def test_delete_flow_is_in_the_skill_and_instructions_without_building_names():
@@ -57,7 +67,7 @@ def test_delete_flow_is_in_the_skill_and_instructions_without_building_names():
 
 
 def test_checklist_requires_create_plan_before_work():
-    phrase = "create_plan, then load_fit, then update_plan_status, then the reply"
+    phrase = "create_plan, then load_fit, then update_plan_status"
     for blob in (SKILL, INSTRUCTIONS):
         lowered = blob.lower()
         assert "you may call create_plan" not in lowered
@@ -97,6 +107,8 @@ def test_agent_instructions_ask_which_plan_not_parse():
     assert "never ask them to parse or upload a rent roll" in INSTRUCTIONS
     assert "say which properties are trained" in INSTRUCTIONS
     assert "score that plan only" in INSTRUCTIONS
+    assert "never stop after load_fit" in INSTRUCTIONS.lower()
+    assert "successfully loaded" in INSTRUCTIONS.lower()
     assert "score_vacancy(building=" in INSTRUCTIONS
     assert "still pass that same building" in INSTRUCTIONS
     assert "Never pick the first matching key" in INSTRUCTIONS
