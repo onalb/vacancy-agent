@@ -1,4 +1,5 @@
-FROM python:3.12-slim
+# Pull from ECR Public so GitHub Actions is not blocked by Docker Hub 429s.
+FROM public.ecr.aws/docker/library/python:3.12-slim
 
 WORKDIR /app
 COPY requirements.txt .
