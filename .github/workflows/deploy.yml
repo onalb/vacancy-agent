@@ -43,10 +43,13 @@ jobs:
       - name: Build and push GHCR image (Docker v2, no OCI attestations)
         run: |
           set -euo pipefail
-          # ACA often fails to start revisions from OCI-index/attestation manifests.
-          docker buildx create --use --name vacancy-builder >/dev/null 2>&1 || docker buildx use vacancy-builder
+          # Use the built-in docker driver so we do not pull moby/buildkit from
+          # Docker Hub (that pull 429s and aborts the deploy). Still disable
+          # provenance/SBOM so ACA gets a plain amd64 image, not an OCI index.
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker buildx use default
           docker buildx build \
+            --builder default \
             --provenance=false \
             --sbom=false \
             --platform linux/amd64 \
