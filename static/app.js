@@ -1,4 +1,4 @@
-const UI_VERSION = "0.1.10";
+const UI_VERSION = "0.1.11";
 const versions = document.querySelector("#versions");
 
 function showVersions(apiVersion) {
