@@ -87,6 +87,140 @@ def get_transient_fit() -> dict | None:
     return dict(item) if item else None
 
 
+# Last successful parse and fit for this chat. The model often resends the
+# plan table without units/vacant, and resends save_fit without reference_plan.
+# Those calls reuse what this session already computed. reset() does not clear
+# them: a later turn still has to fit and save the upload.
+_parsed_rolls: dict[str, dict] = {}
+_fitted_models: dict[str, dict] = {}
+
+
+def set_parsed_roll(record: dict | None) -> None:
+    key = current_session()
+    _fitted_models.pop(key, None)
+    if record is None:
+        _parsed_rolls.pop(key, None)
+        return
+    plans = [dict(item) for item in (record.get("plans") or []) if isinstance(item, dict)]
+    _parsed_rolls[key] = {
+        "property": str(record.get("property") or ""),
+        "as_of": str(record.get("as_of") or ""),
+        "plans": plans,
+    }
+
+
+def get_parsed_roll() -> dict | None:
+    item = _parsed_rolls.get(current_session())
+    if not item:
+        return None
+    return {
+        "property": item.get("property") or "",
+        "as_of": item.get("as_of") or "",
+        "plans": [dict(row) for row in item.get("plans") or []],
+    }
+
+
+def set_fitted_model(record: dict | None) -> None:
+    key = current_session()
+    if record is None:
+        _fitted_models.pop(key, None)
+    else:
+        _fitted_models[key] = dict(record)
+
+
+def get_fitted_model() -> dict | None:
+    item = _fitted_models.get(current_session())
+    return dict(item) if item else None
+
+
+def plans_complete(plans: Any) -> bool:
+    if not isinstance(plans, list) or not plans:
+        return False
+    for item in plans:
+        if not isinstance(item, dict):
+            return False
+        if not str(item.get("plan") or "").strip():
+            return False
+        if item.get("units") is None or item.get("vacant") is None:
+            return False
+    return True
+
+
+def model_complete(model: Any) -> bool:
+    if not isinstance(model, dict):
+        return False
+    if not str(model.get("reference_plan") or "").strip():
+        return False
+    if "beta0" not in model or "beta_reno" not in model:
+        return False
+    if not isinstance(model.get("beta_plan"), dict):
+        return False
+    return isinstance(model.get("groups"), list)
+
+
+def plans_for_fit(plans: Any) -> list | None:
+    """Use the caller's table when every row has units. Otherwise the last parse."""
+    if plans_complete(plans):
+        return [dict(item) for item in plans]
+    stored = get_parsed_roll()
+    if stored and plans_complete(stored.get("plans")):
+        return stored["plans"]
+    return None
+
+
+def model_for_save(property_name: str, as_of: str, model: Any) -> dict | None:
+    """Use the caller's fit when it has reference_plan. Otherwise the last fit."""
+    fitted = model if model_complete(model) else get_fitted_model()
+    if not model_complete(fitted):
+        return None
+    parsed = get_parsed_roll() or {}
+    name = (property_name or "").strip() or str(parsed.get("property") or "").strip()
+    when = (as_of or "").strip() or str(parsed.get("as_of") or "").strip()
+    if not name or not when:
+        return None
+    return {"property_name": name, "as_of": when, "model": fitted}
+
+
+def plans_incomplete() -> dict:
+    return {
+        "ok": False,
+        "error": "plans_incomplete",
+        "text": (
+            "fit_vacancy needs the plans array from parse_rent_roll_file. "
+            "Each item needs plan, renovated, units, and vacant. "
+            "Pass that array unchanged."
+        ),
+    }
+
+
+def model_incomplete() -> dict:
+    return {
+        "ok": False,
+        "error": "model_incomplete",
+        "text": (
+            "save_fit model must be the object returned by fit_vacancy, "
+            "including reference_plan, beta0, beta_plan, beta_reno, and groups."
+        ),
+    }
+
+
+def remember_work(name: str, result: Any) -> None:
+    """Keep a successful parse or fit so the next call can omit the nested payload."""
+    payload = _payload(result)
+    if not isinstance(payload, dict) or payload.get("error") or payload.get("ok") is False:
+        return
+    if name == "parse_rent_roll_file" and plans_complete(payload.get("plans")):
+        set_parsed_roll(
+            {
+                "property": payload.get("property") or "",
+                "as_of": payload.get("as_of") or "",
+                "plans": payload["plans"],
+            }
+        )
+    elif name == "fit_vacancy" and model_complete(payload):
+        set_fitted_model(payload)
+
+
 def checklist() -> list[dict[str, str]]:
     key = current_session()
     if key in _session_checklists:

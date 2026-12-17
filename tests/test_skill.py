@@ -21,6 +21,19 @@ def test_skill_allows_a_checklist_without_a_fixed_work_order():
     assert "score_gcr" not in SKILL
 
 
+def test_parse_asks_to_confirm_training():
+    lowered = SKILL.lower()
+    start = lowered.index("train starts when the user uploads")
+    end = lowered.index("when the user asks which properties are trained")
+    paragraph = lowered[start:end]
+    assert "asks the returned question" in paragraph
+    assert "confirmation to train" in paragraph
+    assert "do not say the property is not trained" in paragraph
+    assert "do not list other trained properties" in paragraph
+    assert "do not call load_fit, list_trained_properties, fit_vacancy, or save_fit on the parse turn" in paragraph
+    assert "after parse_rent_roll_file, show its question and stop" in INSTRUCTIONS.lower()
+
+
 def test_skill_named_building_loads_fit_not_parse():
     assert "If the question names a property, the first action is create_plan, then load_fit" in SKILL
     assert "Do not call parse_rent_roll_file for a named-building question" in SKILL

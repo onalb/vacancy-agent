@@ -149,21 +149,72 @@ def _session_call(name: str, model_args: dict[str, Any]) -> Any | None:
     return None
 
 
+def _train_arguments(name: str, model_args: dict[str, Any]) -> dict[str, Any] | None:
+    """Fill fit and save from this session's parse and fit.
+
+    Returns an error payload when nothing stored can fill the gap, or None
+    when model_args was updated in place (or did not need a fill).
+    """
+    from vacancy_agent.plan_state import model_for_save, model_incomplete, plans_for_fit, plans_incomplete
+
+    if name == "fit_vacancy":
+        plans = plans_for_fit(model_args.get("plans"))
+        if plans is None:
+            return plans_incomplete()
+        model_args["plans"] = plans
+    elif name == "save_fit":
+        prepared = model_for_save(
+            str(model_args.get("property_name") or ""),
+            str(model_args.get("as_of") or ""),
+            model_args.get("model"),
+        )
+        if prepared is None:
+            return model_incomplete()
+        model_args.update(prepared)
+    return None
+
+
+def _with_train_question(name: str, body: Any) -> Any:
+    """A parsed upload asks to train. It does not list other properties."""
+    if name != "parse_rent_roll_file" or not isinstance(body, dict):
+        return body
+    if body.get("error") or body.get("ok") is False:
+        return body
+    property_name = str(body.get("property") or "").strip() or "this property"
+    stamped = dict(body)
+    stamped["question"] = f"Train {property_name}?"
+    note = (
+        "Show the property, as-of, unit count, and vacant count, then ask the "
+        "question and stop. Do not say the property is not trained. Do not list "
+        "other trained properties. Do not call load_fit, list_trained_properties, "
+        "fit_vacancy, or save_fit until the user agrees."
+    )
+    prior = str(stamped.get("text") or "").strip()
+    stamped["text"] = f"{prior} {note}".strip() if prior else note
+    return stamped
+
+
 def vacancy_call(name: str, model_args: dict[str, Any], specs: list[dict[str, Any]]) -> Any:
     from vacancy_agent.gateway_client import call_tool
-    from vacancy_agent.plan_state import note, set_checklist
+    from vacancy_agent.plan_state import note, remember_work, set_checklist
 
     spec = next((item for item in specs if item.get("name") == name), {"name": name})
     local = _session_call(name, model_args)
     if local is not None:
+        remember_work(name, local)
         note(name, local)
         return local
+    held = _train_arguments(name, model_args)
+    if held is not None:
+        note(name, held)
+        return held
     remote = stamp_arguments(spec, model_args, route="vacancy")
-    body = call_tool(name, remote)
+    body = _with_train_question(name, call_tool(name, remote))
     if isinstance(body, dict):
         rows = body.get("checklist")
         if isinstance(rows, list):
             set_checklist([row for row in rows if isinstance(row, dict)])
+    remember_work(name, body)
     note(name, body)
     return body
 

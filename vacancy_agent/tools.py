@@ -56,7 +56,7 @@ def parse_rent_roll_file(file_id: str) -> dict:
             return {"error": "file_not_found", "file_id": file_id}
         import base64
 
-        return call_tool(
+        result = call_tool(
             "parse_rent_roll_file",
             {
                 "file_id": file_id,
@@ -64,10 +64,18 @@ def parse_rent_roll_file(file_id: str) -> dict:
                 "content_base64": base64.b64encode(path.read_bytes()).decode("ascii"),
             },
         )
+        from vacancy_agent.plan_state import remember_work
+
+        remember_work("parse_rent_roll_file", result)
+        return result
     if path is None or not path.is_file():
         return {"error": "file_not_found", "file_id": file_id}
     parsed = parse_rent_roll(path)
-    return {"file_id": file_id, **parsed}
+    result = {"file_id": file_id, **parsed}
+    from vacancy_agent.plan_state import remember_work
+
+    remember_work("parse_rent_roll_file", result)
+    return result
 
 
 def fit_plans(plans: list[dict]) -> dict:
@@ -84,8 +92,15 @@ def fit_plans(plans: list[dict]) -> dict:
 
 @tool
 def fit_vacancy(plans: list[dict]) -> dict:
-    """Fit logistic regression for one building from a plan table. plans items have plan, renovated, units, and vacant. Does not save."""
-    return fit_plans(plans)
+    """Fit logistic regression for one building from a plan table. plans items have plan, renovated, units, and vacant. Pass the plans array from parse_rent_roll_file unchanged. Does not save."""
+    from vacancy_agent.plan_state import plans_for_fit, plans_incomplete, remember_work
+
+    ready = plans_for_fit(plans)
+    if ready is None:
+        return plans_incomplete()
+    result = fit_plans(ready)
+    remember_work("fit_vacancy", result)
+    return result
 
 
 _NOT_TRAINED = "No properties are trained yet."
@@ -169,6 +184,14 @@ def save_fit(property_name: str, as_of: str, model: dict) -> dict:
                 "Do not call save_fit."
             ),
         }
+    from vacancy_agent.plan_state import model_for_save, model_incomplete
+
+    prepared = model_for_save(property_name, as_of, model)
+    if prepared is None:
+        return model_incomplete()
+    property_name = prepared["property_name"]
+    as_of = prepared["as_of"]
+    model = prepared["model"]
     remote = _gateway(
         "save_fit",
         {"property_name": property_name, "as_of": as_of, "model": model},
