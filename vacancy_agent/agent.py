@@ -281,6 +281,14 @@ async def run_agent(
     global _gateway_agent, _gateway_key
     bind_session(session_id)
     reset_plan()
+    from vacancy_agent.trained_turns import reply_from_store
+
+    # These two questions are the saved fit catalog. The model was answering
+    # them from the chat: a delete that had not run, then the two names it
+    # already knew. Read and change the store here, before any model call.
+    direct = reply_from_store(question)
+    if direct is not None:
+        return direct
     table = [row for row in (plan_table or []) if isinstance(row, dict)]
     if table:
         from vacancy_agent.tools import fit_plans

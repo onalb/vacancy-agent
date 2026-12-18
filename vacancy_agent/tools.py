@@ -349,6 +349,7 @@ def delete_saved(
             "pending": True,
             "scope": scope["scope"],
             "question": scope["question"],
+            "text": f"Nothing was removed. {scope['question']}",
         }
         if scope["scope"] == "one":
             body["property"] = scope["property"]
