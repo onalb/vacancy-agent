@@ -188,9 +188,9 @@ def test_save_writes_the_record_it_is_given(tmp_path):
 
 def test_load_resolves_rent_roll_filename(tmp_path):
     store = DirectoryFitStore(tmp_path)
-    store.save({"property": "Bay View Gardens Apartments", "as_of": "2021-09-30", "groups": []})
-    loaded = store.load("Bay View Gardens Apartments-20210930-040414 - 250")
-    assert loaded["property"] == "Bay View Gardens Apartments"
+    store.save({"property": "North Court", "as_of": "2024-01-01", "groups": []})
+    loaded = store.load("RentRoll-North Court-20240101-120000 - 10")
+    assert loaded["property"] == "North Court"
 
 
 def pytest_approx(value: float):
