@@ -1,4 +1,4 @@
-const UI_VERSION = "0.1.11";
+const UI_VERSION = "0.1.14";
 const versions = document.querySelector("#versions");
 
 function showVersions(apiVersion) {
@@ -45,7 +45,6 @@ function show(text, who) {
   item.className = `bubble ${who}`;
   item.textContent = text;
   thread.appendChild(item);
-  item.scrollIntoView({ behavior: "smooth" });
   return item;
 }
 
@@ -158,8 +157,6 @@ function renderLog() {
   runlogCopy.disabled = rows.length === 0;
   runlogClear.disabled = rows.length === 0;
   renderStatus();
-  const body = document.querySelector("#runlog-body");
-  if (body && body.scrollHeight > body.clientHeight + 8) body.scrollTop = body.scrollHeight;
 }
 
 function addLog(row) {
@@ -243,7 +240,6 @@ async function readEvents(response, onLog) {
 async function chat(message) {
   show(message, "user");
   turn += 1;
-  setLogOpen(true);
   setBusy(true);
   try {
     const response = await fetch("/api/chat", {

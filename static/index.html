@@ -4,14 +4,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Vacancy prediction agent</title>
-  <link rel="stylesheet" href="/static/styles.css?v=16" />
+  <link rel="stylesheet" href="/static/styles.css?v=17" />
 </head>
 <body>
   <header>
     <div class="banner">
       <h1>Vacancy prediction agent</h1>
       <p>Send a rent roll, then ask about vacancy.</p>
-      <p id="versions" class="versions">UI 0.1.11 · API …</p>
+      <p id="versions" class="versions">UI 0.1.14 · API …</p>
     </div>
   </header>
   <main>
@@ -23,16 +23,16 @@
     </form>
     <hr class="split" />
     <div id="chips" class="chips"></div>
-    <aside id="runlog" class="runlog open" aria-live="polite">
+    <aside id="runlog" class="runlog" aria-live="polite">
       <div class="runlog-bar">
-        <button id="runlog-toggle" class="runlog-toggle" type="button" aria-expanded="true" aria-controls="runlog-body" title="Close run log">
+        <button id="runlog-toggle" class="runlog-toggle" type="button" aria-expanded="false" aria-controls="runlog-body" title="Open run log">
           <span class="runlog-horn" aria-hidden="true"></span>
           <span class="runlog-title">Run log</span>
         </button>
         <button id="runlog-copy" class="ghost" type="button" disabled title="Copy run log">Copy</button>
         <button id="runlog-clear" class="ghost" type="button" disabled title="Clear run log">Clear log</button>
         <button id="runlog-expand" class="ghost" type="button" aria-pressed="false" title="Expand run log">Expand</button>
-        <button id="runlog-status-hit" class="runlog-status-hit" type="button" aria-expanded="true" aria-controls="runlog-body" title="Close run log">
+        <button id="runlog-status-hit" class="runlog-status-hit" type="button" aria-expanded="false" aria-controls="runlog-body" title="Open run log">
           <span id="runlog-status" class="runlog-status">idle</span>
         </button>
       </div>
@@ -42,6 +42,6 @@
       </div>
     </aside>
   </main>
-  <script src="/static/app.js?v=16"></script>
+  <script src="/static/app.js?v=17"></script>
 </body>
 </html>
