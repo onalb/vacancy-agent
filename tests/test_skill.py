@@ -48,7 +48,7 @@ def test_skill_asks_which_floor_plan_when_many():
     assert "NEVER call score_vacancy in a loop" in SKILL
     assert "NEVER present a bullet list of rates" in SKILL
     assert "score that plan in the same turn" in SKILL
-    assert "only one plan_key and only one renovated variant, you may score that plan" in SKILL
+    assert "only one plan_key and only one renovated variant, and the question did not name that plan, still ASK which floor plan" in SKILL
     assert "On MCP this clarifying question is the whole answer" in SKILL
     assert "score_vacancy(building=" in SKILL
     assert "still call score_vacancy with the same building" in SKILL
